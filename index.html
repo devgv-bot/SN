@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Buscador de Series</title>
+
+<style>
+  body { margin:0; background:#0a0f14; color:#e8f8ff; font-family:Segoe UI, Roboto, Arial; }
+  .container { max-width:900px; margin:40px auto; padding:20px; background:#0e1a26; border-radius:8px; }
+  h1 { text-align:center; color:#66d9ff; margin-bottom:20px; }
+  .controls { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  input, select, button { padding:10px; border:none; border-radius:6px; font-size:14px; }
+  input { min-width:250px; }
+  select, button { background:#1a2936; color:#a8cbd4; }
+  button { background:#00c9ff; color:#042028; font-weight:bold; cursor:pointer; }
+  button:hover { background:#0094cc; }
+  table { width:100%; margin-top:20px; border-collapse:collapse; }
+  th,td { padding:10px; text-align:left; border-bottom:1px solid #1c2c38; font-size:13px; }
+  th { background:#1c2c38; color:#8ca7b8; text-transform:uppercase; font-size:12px; }
+  tr:hover { background:#132837; }
+  .stats { text-align:center; margin-top:12px; font-size:14px; color:#8ca7b8; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>Buscador de Series</h1>
+    <div class="controls">
+      <input id="q" type="search" placeholder="Ej: PX120 o CTR-8811551098" />
+      <select id="mode">
+        <option value="contains">Contiene</option>
+        <option value="exact">Exacta</option>
+      </select>
+      <button id="btnSearch">Buscar</button>
+    </div>
+    <div class="stats" id="stats">Esperando búsqueda…</div>
+    <table>
+      <thead>
+        <tr><th>Hoja</th><th>Nombre</th><th>Tarima</th><th>Serie</th></tr>
+      </thead>
+      <tbody id="resultado"></tbody>
+    </table>
+  </div>
+
+<script>
+  const API = "https://script.google.com/macros/s/AKfycbzWlYKVvI-NsC4j7dcVu9kZ8jXHcUB5852dCAVco4GFND1M0bntjIq1v9l7txB9JQzgSg/exec";
+
+  async function buscar() {
+    const q = document.getElementById("q").value.trim().toLowerCase();
+    const mode = document.getElementById("mode").value;
+    const stats = document.getElementById("stats");
+    const tbody = document.getElementById("resultado");
+    tbody.innerHTML = "";
+
+    if (!q) {
+      stats.textContent = "Ingrese un valor para buscar.";
+      return;
+    }
+
+    stats.textContent = "Buscando…";
+
+    let url = API + "?q=" + encodeURIComponent(q);
+    try {
+      const response = await fetch(url);
+      const data = await response.json();
+
+      let results = data.filter(r => {
+        const nombre = (r.nombre||"").toString().toLowerCase();
+        const tarima = (r.tarima||"").toString().toLowercase?.() || (r.tarima||"").toString().toLowerCase();
+        const serie = (r.serie||"").toString().toLowerCase();
+        if (mode === "exact") {
+          return nombre === q || tarima === q || serie === q;
+        } else {
+          return nombre.includes(q) || tarima.includes(q) || serie.includes(q);
+        }
+      });
+
+      if (results.length === 0) {
+        stats.textContent = `No se encontraron resultados para “${q}”.`;
+      } else {
+        stats.textContent = `Resultados: ${results.length}`;
+        results.forEach(r => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td>${r.hoja}</td><td>${r.nombre||""}</td><td>${r.tarima||""}</td><td>${r.serie||""}</td>`;
+          tbody.appendChild(tr);
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      stats.textContent = "Error al consultar la API.";
+    }
+  }
+
+  document.getElementById("btnSearch").addEventListener("click", buscar);
+  document.getElementById("q").addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
+</script>
+
+</body>
+</html>
